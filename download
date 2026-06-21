@@ -1,0 +1,14 @@
+import "./globals.css";
+
+export const metadata = {
+  title: "REGIS PRO – Registration Management System",
+  description: "Registration / accounting / legal back-office management system",
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="th">
+      <body>{children}</body>
+    </html>
+  );
+}

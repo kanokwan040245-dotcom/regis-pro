@@ -1,0 +1,1192 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import {
+  BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis,
+  CartesianGrid, Tooltip, ResponsiveContainer, Legend
+} from "recharts";
+import {
+  LayoutDashboard, FilePlus2, FolderKanban, Users, FileText, Mail,
+  Settings, Bell, BarChart3, ShieldCheck, FolderOpen, PieChart as PieIcon,
+  Search, ChevronDown, Plus, Filter, Copy, Pencil, Trash2, X, Check,
+  Clock, AlertTriangle, PauseCircle, CheckCircle2, Upload, MessageSquare,
+  Download, ChevronRight, Building2, Phone, Mail as MailIcon
+} from "lucide-react";
+
+/* ---------------------------------------------------------------- */
+/* THEME TOKENS                                                      */
+/* ---------------------------------------------------------------- */
+const NAVY = "#0B2545";
+const NAVY_DEEP = "#081B36";
+const NAVY_SOFT = "#13315C";
+const ACCENT = "#2F6FED";
+const BG = "#F4F6F9";
+const STATUS = {
+  done: { label: "เสร็จแล้ว", bg: "#E7F7EE", fg: "#1B8A53", dot: "#22C55E" },
+  in_progress: { label: "กำลังทำ", bg: "#EAF1FE", fg: "#1D4FB8", dot: "#2F6FED" },
+  hold: { label: "Hold", bg: "#FEF6E7", fg: "#A66B00", dot: "#F2B705" },
+  delayed: { label: "ล่าช้า", bg: "#FDEAEA", fg: "#C0392B", dot: "#E5484D" },
+};
+
+/* ---------------------------------------------------------------- */
+/* MOCK DATA                                                         */
+/* ---------------------------------------------------------------- */
+const EMPLOYEES = [
+  { id: 1, name: "กมลชนก ศรีสุข", role: "Senior Staff", load: 8 },
+  { id: 2, name: "ธนกร วงศ์ไพศาล", role: "Staff", load: 5 },
+  { id: 3, name: "ปิยะดา รุ่งเรือง", role: "Manager", load: 6 },
+  { id: 4, name: "วรากร ใจดี", role: "Staff", load: 9 },
+  { id: 5, name: "สุพิชญา แก้วมณี", role: "Staff", load: 4 },
+  { id: 6, name: "อรรถพล ทองคำ", role: "Senior Staff", load: 7 },
+];
+
+const SERVICE_CATALOG = [
+  { id: "s1", category: "งานทะเบียนบริษัท", name: "จดทะเบียนบริษัทจำกัด", fee: 8500, govFee: 5500 },
+  { id: "s2", category: "งานทะเบียนบริษัท", name: "จดทะเบียนเปลี่ยนแปลงกรรมการ", fee: 3500, govFee: 500 },
+  { id: "s3", category: "งานภาษี", name: "ยื่นภาษี PIT รายปี", fee: 2500, govFee: 0 },
+  { id: "s4", category: "งานภาษี", name: "ยื่นภาษี VAT รายเดือน", fee: 1500, govFee: 0 },
+  { id: "s5", category: "งานบัญชี", name: "ทำบัญชีรายเดือน (SME)", fee: 4500, govFee: 0 },
+  { id: "s6", category: "งานบัญชี", name: "ปิดงบการเงินประจำปี", fee: 12000, govFee: 1500 },
+  { id: "s7", category: "งานต่างชาติ", name: "Work Permit ต่างชาติ", fee: 9500, govFee: 3000 },
+  { id: "s8", category: "BOI / FBL / Work Permit", name: "ยื่นขอ BOI", fee: 35000, govFee: 10000 },
+  { id: "s9", category: "งานกฎหมาย", name: "ร่างสัญญาทางธุรกิจ", fee: 6000, govFee: 0 },
+];
+
+const PROJECTS = [
+  { id: "PRJ-2026-014", name: "จดทะเบียนบริษัท เอเชีย โลจิสติกส์", client: "บจก. เอเชีย โลจิสติกส์", service: "งานทะเบียนบริษัท", status: "in_progress", assignee: "กมลชนก ศรีสุข", deadline: "2026-06-25", progress: 60 },
+  { id: "PRJ-2026-015", name: "ยื่น VAT พ.ค. — ร้านกาแฟดอยคำ", client: "ร้านกาแฟดอยคำ", service: "งานภาษี", status: "delayed", assignee: "ธนกร วงศ์ไพศาล", deadline: "2026-06-18", progress: 40 },
+  { id: "PRJ-2026-016", name: "Work Permit คุณ John Carter", client: "บจก. สยาม เทคโนโลยี", service: "งานต่างชาติ", status: "hold", assignee: "วรากร ใจดี", deadline: "2026-06-30", progress: 20 },
+  { id: "PRJ-2026-017", name: "ปิดงบการเงินประจำปี 2568", client: "บจก. ไทย เครื่องหนัง", service: "งานบัญชี", status: "in_progress", assignee: "อรรถพล ทองคำ", deadline: "2026-07-05", progress: 75 },
+  { id: "PRJ-2026-018", name: "จดเปลี่ยนแปลงกรรมการ", client: "บจก. นอร์ทสตาร์ ดีไซน์", service: "งานทะเบียนบริษัท", status: "done", assignee: "ปิยะดา รุ่งเรือง", deadline: "2026-06-10", progress: 100 },
+  { id: "PRJ-2026-019", name: "ยื่นขอ BOI โครงการผลิตชิ้นส่วน", client: "บจก. แกรนด์ แมนูแฟคเจอริ่ง", service: "BOI / FBL / Work Permit", status: "in_progress", assignee: "สุพิชญา แก้วมณี", deadline: "2026-07-15", progress: 35 },
+  { id: "PRJ-2026-020", name: "ทำบัญชีรายเดือน มิ.ย.", client: "บจก. บลู ฮอไรซัน", service: "งานบัญชี", status: "delayed", assignee: "กมลชนก ศรีสุข", deadline: "2026-06-15", progress: 50 },
+  { id: "PRJ-2026-021", name: "ยื่นภาษี PIT คุณสมชาย", client: "คุณสมชาย รักไทย", service: "งานภาษี", status: "done", assignee: "ธนกร วงศ์ไพศาล", deadline: "2026-06-05", progress: 100 },
+];
+
+const PROJECT_DETAIL_EXTRA = {
+  timeline: [
+    { step: "รับเรื่องและเปิดงาน", done: true, date: "2026-06-05" },
+    { step: "รวบรวมเอกสารจากลูกค้า", done: true, date: "2026-06-09" },
+    { step: "ตรวจสอบและจัดเตรียมเอกสาร", done: true, date: "2026-06-14" },
+    { step: "ยื่นเรื่องต่อหน่วยงานราชการ", done: false, date: "-" },
+    { step: "ส่งมอบงานให้ลูกค้า", done: false, date: "-" },
+  ],
+  checklist: [
+    { item: "สำเนาบัตรประชาชนกรรมการ", from: "ลูกค้า", done: true },
+    { item: "หนังสือรับรองที่อยู่", from: "ลูกค้า", done: true },
+    { item: "แบบฟอร์มคำขอจดทะเบียน", from: "ทีมงาน", done: true },
+    { item: "หนังสือมอบอำนาจ", from: "ทีมงาน", done: false },
+  ],
+  comments: [
+    { user: "ปิยะดา รุ่งเรือง", text: "ลูกค้าส่งเอกสารชุดที่ 2 มาแล้ว รอตรวจสอบ", time: "2 ชม.ที่แล้ว" },
+    { user: "กมลชนก ศรีสุข", text: "นัดยื่นเอกสารวันศุกร์นี้ครับ", time: "เมื่อวาน" },
+  ],
+  activity: [
+    "อัปโหลดเอกสาร 'หนังสือรับรอง.pdf' — กมลชนก ศรีสุข",
+    "เปลี่ยนสถานะเป็น กำลังทำ — ระบบ",
+    "มอบหมายงานให้ กมลชนก ศรีสุข — ปิยะดา รุ่งเรือง",
+  ],
+};
+
+const PROSPECTS = [
+  { id: "P-101", name: "บจก. ริเวอร์ไซด์ คาเฟ่", channel: "LINE", interested: "จดทะเบียนบริษัท", used: "-", followUp: "2026-06-24", stage: "Quoted" },
+  { id: "P-102", name: "คุณนภัสสร ใจบุญ", channel: "Referral", interested: "ยื่นภาษี PIT", used: "ทำบัญชีรายเดือน", followUp: "2026-06-22", stage: "Follow-up" },
+  { id: "P-103", name: "บจก. เวฟ ครีเอทีฟ", channel: "Website", interested: "VAT รายเดือน", used: "-", followUp: "2026-06-28", stage: "Contacted" },
+  { id: "P-104", name: "บจก. สมาร์ท เอ็นจิเนียริ่ง", channel: "Email", interested: "BOI", used: "-", followUp: "2026-07-01", stage: "Lead" },
+  { id: "P-105", name: "บจก. โกลเด้น เทรด", channel: "Referral", interested: "Work Permit", used: "จดทะเบียนบริษัท", followUp: "2026-06-20", stage: "Won" },
+  { id: "P-106", name: "ร้านขนมหวานบ้านสวน", channel: "LINE", interested: "ทำบัญชีรายเดือน", used: "-", followUp: "2026-06-19", stage: "Lost" },
+];
+
+const PIPELINE_STAGES = ["Lead", "Contacted", "Quoted", "Follow-up", "Won", "Lost"];
+
+const QUOTATIONS = [
+  { id: "QT-0231", client: "บจก. ริเวอร์ไซด์ คาเฟ่", items: ["จดทะเบียนบริษัทจำกัด"], total: 14000, status: "Sent" },
+  { id: "QT-0230", client: "บจก. สมาร์ท เอ็นจิเนียริ่ง", items: ["ยื่นขอ BOI"], total: 45000, status: "Draft" },
+  { id: "QT-0229", client: "บจก. เวฟ ครีเอทีฟ", items: ["ยื่นภาษี VAT รายเดือน", "ทำบัญชีรายเดือน (SME)"], total: 6000, status: "Accepted" },
+  { id: "QT-0228", client: "ร้านขนมหวานบ้านสวน", items: ["ทำบัญชีรายเดือน (SME)"], total: 4500, status: "Expired" },
+  { id: "QT-0227", client: "บจก. โกลเด้น เทรด", items: ["Work Permit ต่างชาติ"], total: 12500, status: "Rejected" },
+];
+
+const QUOTE_STATUS_STYLE = {
+  Draft: { bg: "#F1F2F4", fg: "#5B6573" },
+  Sent: { bg: "#EAF1FE", fg: "#1D4FB8" },
+  Accepted: { bg: "#E7F7EE", fg: "#1B8A53" },
+  Rejected: { bg: "#FDEAEA", fg: "#C0392B" },
+  Expired: { bg: "#FEF6E7", fg: "#A66B00" },
+};
+
+const EMAIL_TEMPLATES = [
+  { id: "E1", category: "จดบริษัท", title: "ขอเอกสารเพิ่มเติม - จดทะเบียนบริษัท", lang: "TH", active: true,
+    body: "เรียนคุณ {{client_name}}\n\nทางบริษัท {{company_name}} ขอเอกสารเพิ่มเติมเพื่อดำเนินการจดทะเบียน...\n\nขอบคุณค่ะ\n{{sender_name}}\n{{date}}" },
+  { id: "E2", category: "ภาษี", title: "แจ้งเตือนยื่นภาษี VAT รายเดือน", lang: "TH", active: true,
+    body: "เรียนคุณ {{client_name}}\n\nใกล้ถึงกำหนดยื่นภาษี VAT แล้ว กรุณาเตรียมเอกสาร...\n\n{{sender_name}}" },
+  { id: "E3", category: "บัญชี", title: "Monthly Accounting Reminder", lang: "EN", active: true,
+    body: "Dear {{client_name}},\n\nThis is a reminder to send your monthly documents to {{company_name}}...\n\nBest,\n{{sender_name}}" },
+  { id: "E4", category: "ต่างชาติ", title: "Work Permit Document Checklist", lang: "EN", active: false,
+    body: "Dear {{client_name}},\n\nPlease find the checklist required for your Work Permit application..." },
+  { id: "E5", category: "Follow-up", title: "ติดตามใบเสนอราคา", lang: "TH", active: true,
+    body: "เรียนคุณ {{client_name}}\n\nไม่ทราบว่าได้พิจารณาใบเสนอราคาที่ส่งไปหรือยังคะ...\n\n{{sender_name}}" },
+  { id: "E6", category: "Invoice", title: "ส่งใบแจ้งหนี้ประจำเดือน", lang: "TH", active: true,
+    body: "เรียนคุณ {{client_name}}\n\nแนบใบแจ้งหนี้ประจำเดือนสำหรับ {{company_name}} ค่ะ\n\n{{sender_name}}\n{{date}}" },
+];
+
+const NOTIFICATIONS = [
+  { id: 1, type: "deadline", text: "งาน PRJ-2026-015 ใกล้ถึง Deadline ใน 1 วัน", time: "10 นาทีที่แล้ว", read: false },
+  { id: 2, type: "overdue", text: "งาน PRJ-2026-020 เลยกำหนดส่งแล้ว 3 วัน", time: "1 ชม.ที่แล้ว", read: false },
+  { id: 3, type: "document", text: "ลูกค้า บจก. สยาม เทคโนโลยี ยังไม่ส่งเอกสารที่ขอ", time: "3 ชม.ที่แล้ว", read: true },
+  { id: 4, type: "invoice", text: "PRJ-2026-018 ปิดงานแล้วแต่ยังไม่ออก Invoice", time: "เมื่อวาน", read: true },
+  { id: 5, type: "deadline", text: "งาน PRJ-2026-014 ใกล้ถึง Deadline ใน 5 วัน", time: "เมื่อวาน", read: true },
+];
+
+const REVENUE_MONTHLY = [
+  { month: "ม.ค.", revenue: 312000 }, { month: "ก.พ.", revenue: 289000 },
+  { month: "มี.ค.", revenue: 356000 }, { month: "เม.ย.", revenue: 298000 },
+  { month: "พ.ค.", revenue: 401000 }, { month: "มิ.ย.", revenue: 372000 },
+];
+const REVENUE_BY_SERVICE = [
+  { name: "จดจัดตั้งบริษัท", value: 145000, count: 17, color: "#2F6FED" },
+  { name: "PIT", value: 62000, count: 24, color: "#22C55E" },
+  { name: "VAT", value: 78000, count: 41, color: "#F2B705" },
+  { name: "บัญชีรายเดือน", value: 134000, count: 30, color: "#8B5CF6" },
+  { name: "Work Permit / Visa", value: 96000, count: 9, color: "#E5484D" },
+];
+
+const TEAM_USERS = [
+  { id: 1, name: "ปิยะดา รุ่งเรือง", role: "Manager", email: "piyada@regispro.co.th" },
+  { id: 2, name: "กมลชนก ศรีสุข", role: "Staff", email: "kamonchanok@regispro.co.th" },
+  { id: 3, name: "ธนกร วงศ์ไพศาล", role: "Staff", email: "thanakorn@regispro.co.th" },
+  { id: 4, name: "วรากร ใจดี", role: "Staff", email: "warakorn@regispro.co.th" },
+  { id: 5, name: "สุพิชญา แก้วมณี", role: "Finance", email: "supitchaya@regispro.co.th" },
+  { id: 6, name: "อรรถพล ทองคำ", role: "Senior Staff", email: "attapon@regispro.co.th" },
+  { id: 7, name: "Super Admin", role: "Super Admin", email: "admin@regispro.co.th" },
+  { id: 8, name: "Client Portal Demo", role: "Client Portal", email: "client@demo.co.th" },
+];
+
+const DOCUMENTS = [
+  { id: 1, name: "หนังสือรับรองบริษัท.pdf", project: "PRJ-2026-014", type: "เอกสารลูกค้า", by: "กมลชนก ศรีสุข", date: "2026-06-14" },
+  { id: 2, name: "แบบฟอร์มคำขอจดทะเบียน.docx", project: "PRJ-2026-014", type: "เอกสารยื่นงาน", by: "ระบบ", date: "2026-06-12" },
+  { id: 3, name: "ใบเสร็จค่าธรรมเนียม.pdf", project: "PRJ-2026-018", type: "เอกสารหลังจบงาน", by: "ปิยะดา รุ่งเรือง", date: "2026-06-10" },
+  { id: 4, name: "สำเนาบัตรประชาชน.pdf", project: "PRJ-2026-016", type: "เอกสารลูกค้า", by: "วรากร ใจดี", date: "2026-06-08" },
+  { id: 5, name: "งบการเงินฉบับร่าง.xlsx", project: "PRJ-2026-017", type: "เอกสารยื่นงาน", by: "อรรถพล ทองคำ", date: "2026-06-16" },
+];
+
+/* ---------------------------------------------------------------- */
+/* SMALL UI PRIMITIVES                                                */
+/* ---------------------------------------------------------------- */
+const Badge = ({ status }) => {
+  const s = STATUS[status];
+  return (
+    <span style={{ background: s.bg, color: s.fg }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium">
+      <span style={{ background: s.dot }} className="w-1.5 h-1.5 rounded-full" />
+      {s.label}
+    </span>
+  );
+};
+
+const Card = ({ children, className = "" }) => (
+  <div className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>{children}</div>
+);
+
+const SectionTitle = ({ children, action }) => (
+  <div className="flex items-center justify-between mb-4">
+    <h2 className="text-[15px] font-semibold text-slate-800">{children}</h2>
+    {action}
+  </div>
+);
+
+const Btn = ({ children, variant = "primary", className = "", ...props }) => {
+  const styles = {
+    primary: { background: NAVY, color: "white" },
+    outline: { background: "white", color: NAVY, border: `1px solid #D7DEEA` },
+    ghost: { background: "transparent", color: "#5B6573" },
+  };
+  return (
+    <button
+      style={styles[variant]}
+      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition hover:opacity-90 ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+};
+
+const fmtTHB = (n) => "฿" + n.toLocaleString("en-US");
+
+/* ---------------------------------------------------------------- */
+/* NAV CONFIG                                                        */
+/* ---------------------------------------------------------------- */
+const NAV = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { key: "newproject", label: "New Project", icon: FilePlus2 },
+  { key: "projects", label: "Projects", icon: FolderKanban },
+  { key: "crm", label: "CRM / Prospect", icon: Users },
+  { key: "quotation", label: "Quotation", icon: FileText },
+  { key: "email", label: "Email Templates", icon: Mail },
+  { key: "master", label: "Master Data", icon: Settings },
+  { key: "notification", label: "Notifications", icon: Bell },
+  { key: "revenue", label: "Revenue Report", icon: BarChart3 },
+  { key: "team", label: "Team & Roles", icon: ShieldCheck },
+  { key: "documents", label: "Documents", icon: FolderOpen },
+  { key: "reports", label: "Reports & Analytics", icon: PieIcon },
+];
+
+/* ================================================================ */
+/* PAGE: DASHBOARD                                                   */
+/* ================================================================ */
+function DashboardPage({ goTo }) {
+  const counts = useMemo(() => {
+    const c = { all: PROJECTS.length, in_progress: 0, delayed: 0, hold: 0, done: 0 };
+    PROJECTS.forEach((p) => c[p.status]++);
+    return c;
+  }, []);
+
+  const statusChart = [
+    { name: "กำลังทำ", value: counts.in_progress, color: STATUS.in_progress.dot },
+    { name: "ล่าช้า", value: counts.delayed, color: STATUS.delayed.dot },
+    { name: "Hold", value: counts.hold, color: STATUS.hold.dot },
+    { name: "เสร็จแล้ว", value: counts.done, color: STATUS.done.dot },
+  ];
+
+  const upcoming = [...PROJECTS]
+    .filter((p) => p.status !== "done")
+    .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+
+  const kpis = [
+    { label: "งานทั้งหมด", value: counts.all, icon: FolderKanban, tint: "#EAF1FE", fg: NAVY },
+    { label: "กำลังดำเนินการ", value: counts.in_progress, icon: Clock, tint: STATUS.in_progress.bg, fg: STATUS.in_progress.fg },
+    { label: "งานล่าช้า", value: counts.delayed, icon: AlertTriangle, tint: STATUS.delayed.bg, fg: STATUS.delayed.fg },
+    { label: "งาน Hold", value: counts.hold, icon: PauseCircle, tint: STATUS.hold.bg, fg: STATUS.hold.fg },
+    { label: "เสร็จแล้ว", value: counts.done, icon: CheckCircle2, tint: STATUS.done.bg, fg: STATUS.done.fg },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-5 gap-4">
+        {kpis.map((k) => (
+          <Card key={k.label} className="p-4">
+            <div className="flex items-center justify-between">
+              <div style={{ background: k.tint, color: k.fg }} className="w-9 h-9 rounded-lg flex items-center justify-center">
+                <k.icon size={18} />
+              </div>
+            </div>
+            <div className="mt-3 text-2xl font-semibold text-slate-800">{k.value}</div>
+            <div className="text-xs text-slate-500 mt-0.5">{k.label}</div>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <Card className="p-5 col-span-1">
+          <SectionTitle>สถานะงาน</SectionTitle>
+          <ResponsiveContainer width="100%" height={220}>
+            <PieChart>
+              <Pie data={statusChart} dataKey="value" nameKey="name" innerRadius={55} outerRadius={80} paddingAngle={3}>
+                {statusChart.map((s, i) => <Cell key={i} fill={s.color} />)}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="flex flex-wrap gap-3 justify-center mt-2">
+            {statusChart.map((s) => (
+              <div key={s.name} className="flex items-center gap-1.5 text-xs text-slate-600">
+                <span className="w-2 h-2 rounded-full" style={{ background: s.color }} />{s.name}
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-5 col-span-2">
+          <SectionTitle>ภาระงานพนักงาน</SectionTitle>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={EMPLOYEES} layout="vertical" margin={{ left: 10 }}>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#EEF1F5" />
+              <XAxis type="number" tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="load" radius={[0, 6, 6, 0]} fill={ACCENT} barSize={18} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      </div>
+
+      <Card className="p-5">
+        <SectionTitle action={<Btn variant="outline" onClick={() => goTo("projects")}>ดูทั้งหมด <ChevronRight size={14} /></Btn>}>
+          งานใกล้ Deadline และงานล่าช้า
+        </SectionTitle>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-slate-400 border-b border-slate-100">
+              <th className="pb-2 font-medium">รหัสงาน</th>
+              <th className="pb-2 font-medium">ชื่องาน</th>
+              <th className="pb-2 font-medium">ผู้รับผิดชอบ</th>
+              <th className="pb-2 font-medium">Deadline</th>
+              <th className="pb-2 font-medium">สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {upcoming.slice(0, 6).map((p) => (
+              <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                <td className="py-2.5 text-slate-500">{p.id}</td>
+                <td className="py-2.5 text-slate-800 font-medium">{p.name}</td>
+                <td className="py-2.5 text-slate-600">{p.assignee}</td>
+                <td className="py-2.5 text-slate-600">{p.deadline}</td>
+                <td className="py-2.5"><Badge status={p.status} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: NEW PROJECT                                                  */
+/* ================================================================ */
+function NewProjectPage() {
+  const [client, setClient] = useState("");
+  const [serviceId, setServiceId] = useState(SERVICE_CATALOG[0].id);
+  const service = SERVICE_CATALOG.find((s) => s.id === serviceId);
+  const [assignee, setAssignee] = useState(EMPLOYEES[0].name);
+  const [deadline, setDeadline] = useState("2026-07-10");
+
+  return (
+    <div className="grid grid-cols-3 gap-5">
+      <Card className="p-5 col-span-2 space-y-5">
+        <SectionTitle>ข้อมูลโปรเจค</SectionTitle>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs text-slate-500 font-medium">เลือกลูกค้า</label>
+            <select value={client} onChange={(e) => setClient(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+              <option value="">— เลือกลูกค้า —</option>
+              {PROSPECTS.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-slate-500 font-medium">ประเภทบริการ</label>
+            <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+              {SERVICE_CATALOG.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-slate-500 font-medium">ผู้รับผิดชอบ</label>
+            <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+              {EMPLOYEES.map((e) => <option key={e.id} value={e.name}>{e.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-slate-500 font-medium">Deadline</label>
+            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <SectionTitle>Checklist เอกสารที่ต้องขอจากลูกค้า</SectionTitle>
+          <ul className="space-y-2">
+            {["สำเนาบัตรประชาชนกรรมการ", "หนังสือรับรองที่อยู่", "สำเนาทะเบียนบ้าน"].map((it) => (
+              <li key={it} className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" className="rounded" /> {it}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <SectionTitle>Checklist เอกสารที่ทีมต้องเตรียม</SectionTitle>
+          <ul className="space-y-2">
+            {["แบบฟอร์มคำขอจดทะเบียน", "หนังสือมอบอำนาจ", "ตรวจสอบชื่อนิติบุคคล"].map((it) => (
+              <li key={it} className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" className="rounded" /> {it}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <SectionTitle>Workflow ขั้นตอนทำงาน</SectionTitle>
+          <div className="flex items-center gap-2 flex-wrap">
+            {["รับเรื่อง", "รวบรวมเอกสาร", "ตรวจสอบ", "ยื่นเรื่อง", "ส่งมอบงาน"].map((w, i) => (
+              <React.Fragment key={w}>
+                <span className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">{i + 1}. {w}</span>
+                {i < 4 && <ChevronRight size={14} className="text-slate-300" />}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+        <Btn className="mt-2"><Plus size={15} /> สร้างโปรเจค</Btn>
+      </Card>
+
+      <Card className="p-5 h-fit">
+        <SectionTitle>สรุปค่าใช้จ่าย (จาก Master Data)</SectionTitle>
+        <div className="space-y-3 text-sm">
+          <div className="flex justify-between"><span className="text-slate-500">ค่าบริการ</span><span className="font-medium text-slate-800">{fmtTHB(service.fee)}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500">ค่าธรรมเนียมราชการ</span><span className="font-medium text-slate-800">{fmtTHB(service.govFee)}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500">ค่าใช้จ่ายอื่น</span><span className="font-medium text-slate-800">{fmtTHB(0)}</span></div>
+          <div className="border-t border-slate-100 pt-3 flex justify-between text-base">
+            <span className="font-semibold text-slate-800">รวมทั้งหมด</span>
+            <span className="font-semibold" style={{ color: NAVY }}>{fmtTHB(service.fee + service.govFee)}</span>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: PROJECTS + DETAIL                                            */
+/* ================================================================ */
+function ProjectsPage() {
+  const [selected, setSelected] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [q, setQ] = useState("");
+
+  const filtered = PROJECTS.filter((p) =>
+    (filter === "all" || p.status === filter) &&
+    (p.name.includes(q) || p.client.includes(q) || p.id.includes(q))
+  );
+
+  if (selected) return <ProjectDetail project={selected} onBack={() => setSelected(null)} />;
+
+  return (
+    <Card className="p-5">
+      <SectionTitle
+        action={
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหางาน..." className="pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-sm w-52" />
+            </div>
+            <select value={filter} onChange={(e) => setFilter(e.target.value)} className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm">
+              <option value="all">ทุกสถานะ</option>
+              {Object.keys(STATUS).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
+            </select>
+          </div>
+        }
+      >
+        Projects ({filtered.length})
+      </SectionTitle>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-slate-400 border-b border-slate-100">
+            <th className="pb-2 font-medium">รหัสงาน</th>
+            <th className="pb-2 font-medium">ชื่องาน</th>
+            <th className="pb-2 font-medium">ลูกค้า</th>
+            <th className="pb-2 font-medium">ผู้รับผิดชอบ</th>
+            <th className="pb-2 font-medium">Deadline</th>
+            <th className="pb-2 font-medium">Progress</th>
+            <th className="pb-2 font-medium">สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.map((p) => (
+            <tr key={p.id} onClick={() => setSelected(p)} className="border-b border-slate-50 last:border-0 cursor-pointer hover:bg-slate-50">
+              <td className="py-3 text-slate-500">{p.id}</td>
+              <td className="py-3 text-slate-800 font-medium">{p.name}</td>
+              <td className="py-3 text-slate-600">{p.client}</td>
+              <td className="py-3 text-slate-600">{p.assignee}</td>
+              <td className="py-3 text-slate-600">{p.deadline}</td>
+              <td className="py-3">
+                <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${p.progress}%`, background: ACCENT }} />
+                </div>
+              </td>
+              <td className="py-3"><Badge status={p.status} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function ProjectDetail({ project, onBack }) {
+  const [tab, setTab] = useState("timeline");
+  return (
+    <div className="space-y-4">
+      <button onClick={onBack} className="text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1">
+        ← กลับไปที่รายการ Projects
+      </button>
+      <Card className="p-5">
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="text-xs text-slate-400">{project.id}</div>
+            <h2 className="text-lg font-semibold text-slate-800 mt-0.5">{project.name}</h2>
+            <div className="text-sm text-slate-500 mt-1">{project.client} · {project.service}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge status={project.status} />
+            <Btn variant="outline">ส่งมอบงาน</Btn>
+            <Btn>ปิดงาน</Btn>
+          </div>
+        </div>
+        <div className="grid grid-cols-4 gap-4 mt-5 text-sm">
+          <div><div className="text-xs text-slate-400">ผู้รับผิดชอบ</div><div className="font-medium text-slate-700 mt-0.5">{project.assignee}</div></div>
+          <div><div className="text-xs text-slate-400">Deadline</div><div className="font-medium text-slate-700 mt-0.5">{project.deadline}</div></div>
+          <div><div className="text-xs text-slate-400">Progress</div><div className="font-medium text-slate-700 mt-0.5">{project.progress}%</div></div>
+          <div><div className="text-xs text-slate-400">บริการ</div><div className="font-medium text-slate-700 mt-0.5">{project.service}</div></div>
+        </div>
+      </Card>
+
+      <div className="flex gap-1.5 border-b border-slate-200">
+        {[["timeline", "Timeline"], ["checklist", "Checklist เอกสาร"], ["upload", "Upload เอกสาร"], ["comment", "Comment"], ["activity", "Activity Log"]].map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? "border-slate-800 text-slate-800" : "border-transparent text-slate-400"}`}>
+            {l}
+          </button>
+        ))}
+      </div>
+
+      <Card className="p-5">
+        {tab === "timeline" && (
+          <ol className="space-y-4">
+            {PROJECT_DETAIL_EXTRA.timeline.map((t, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center mt-0.5 ${t.done ? "bg-emerald-500" : "bg-slate-200"}`}>
+                  {t.done && <Check size={12} className="text-white" />}
+                </div>
+                <div>
+                  <div className={`text-sm font-medium ${t.done ? "text-slate-800" : "text-slate-400"}`}>{t.step}</div>
+                  <div className="text-xs text-slate-400">{t.date}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {tab === "checklist" && (
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs text-slate-400 border-b border-slate-100"><th className="pb-2">รายการ</th><th className="pb-2">ฝ่ายที่รับผิดชอบ</th><th className="pb-2">สถานะ</th></tr></thead>
+            <tbody>
+              {PROJECT_DETAIL_EXTRA.checklist.map((c, i) => (
+                <tr key={i} className="border-b border-slate-50 last:border-0">
+                  <td className="py-2.5 text-slate-700">{c.item}</td>
+                  <td className="py-2.5 text-slate-500">{c.from}</td>
+                  <td className="py-2.5">{c.done ? <span className="text-emerald-600 text-xs font-medium flex items-center gap-1"><CheckCircle2 size={14} />ครบแล้ว</span> : <span className="text-amber-600 text-xs font-medium">รอดำเนินการ</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {tab === "upload" && (
+          <div className="border-2 border-dashed border-slate-200 rounded-xl p-10 text-center text-slate-400">
+            <Upload size={26} className="mx-auto mb-2" />
+            <div className="text-sm">ลากไฟล์มาวาง หรือ <span className="font-medium" style={{ color: ACCENT }}>เลือกไฟล์</span></div>
+          </div>
+        )}
+        {tab === "comment" && (
+          <div className="space-y-4">
+            {PROJECT_DETAIL_EXTRA.comments.map((c, i) => (
+              <div key={i} className="flex gap-3">
+                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-semibold text-slate-500">{c.user[0]}</div>
+                <div>
+                  <div className="text-sm"><span className="font-medium text-slate-800">{c.user}</span> <span className="text-xs text-slate-400 ml-1">{c.time}</span></div>
+                  <div className="text-sm text-slate-600 mt-0.5">{c.text}</div>
+                </div>
+              </div>
+            ))}
+            <div className="flex gap-2 pt-2">
+              <input placeholder="แสดงความคิดเห็น..." className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+              <Btn><MessageSquare size={14} /> ส่ง</Btn>
+            </div>
+          </div>
+        )}
+        {tab === "activity" && (
+          <ul className="space-y-3">
+            {PROJECT_DETAIL_EXTRA.activity.map((a, i) => (
+              <li key={i} className="text-sm text-slate-600 flex items-start gap-2"><span className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-1.5" />{a}</li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: CRM                                                          */
+/* ================================================================ */
+function CRMPage() {
+  const [view, setView] = useState("pipeline");
+  return (
+    <Card className="p-5">
+      <SectionTitle action={
+        <div className="flex gap-1.5 bg-slate-100 rounded-lg p-1">
+          {[["pipeline", "Pipeline"], ["table", "ตาราง"]].map(([k, l]) => (
+            <button key={k} onClick={() => setView(k)} className={`px-3 py-1 rounded-md text-xs font-medium ${view === k ? "bg-white shadow-sm text-slate-800" : "text-slate-500"}`}>{l}</button>
+          ))}
+        </div>
+      }>
+        CRM / Prospect Tracking
+      </SectionTitle>
+
+      {view === "pipeline" ? (
+        <div className="grid grid-cols-6 gap-3">
+          {PIPELINE_STAGES.map((stage) => (
+            <div key={stage} className="bg-slate-50 rounded-lg p-2.5 min-h-[260px]">
+              <div className="text-xs font-semibold text-slate-500 mb-2 px-1">{stage} ({PROSPECTS.filter(p => p.stage === stage).length})</div>
+              <div className="space-y-2">
+                {PROSPECTS.filter((p) => p.stage === stage).map((p) => (
+                  <div key={p.id} className="bg-white rounded-lg p-2.5 border border-slate-200 text-xs shadow-sm">
+                    <div className="font-medium text-slate-800">{p.name}</div>
+                    <div className="text-slate-400 mt-1">{p.interested}</div>
+                    <div className="flex items-center gap-1 text-slate-400 mt-1.5"><Clock size={11} />{p.followUp}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-slate-400 border-b border-slate-100">
+              <th className="pb-2">ชื่อลูกค้า</th><th className="pb-2">ช่องทาง</th><th className="pb-2">บริการที่สนใจ</th>
+              <th className="pb-2">บริการที่เคยใช้</th><th className="pb-2">Follow-up</th><th className="pb-2">Stage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PROSPECTS.map((p) => (
+              <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                <td className="py-2.5 font-medium text-slate-800">{p.name}</td>
+                <td className="py-2.5 text-slate-600">{p.channel}</td>
+                <td className="py-2.5 text-slate-600">{p.interested}</td>
+                <td className="py-2.5 text-slate-600">{p.used}</td>
+                <td className="py-2.5 text-slate-600">{p.followUp}</td>
+                <td className="py-2.5"><span className="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">{p.stage}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: QUOTATION                                                    */
+/* ================================================================ */
+function QuotationPage() {
+  return (
+    <Card className="p-5">
+      <SectionTitle action={<Btn><Plus size={15} /> สร้างใบเสนอราคา</Btn>}>Quotation</SectionTitle>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-slate-400 border-b border-slate-100">
+            <th className="pb-2">เลขที่</th><th className="pb-2">ลูกค้า</th><th className="pb-2">รายการบริการ</th>
+            <th className="pb-2">ยอดรวม</th><th className="pb-2">สถานะ</th><th className="pb-2"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {QUOTATIONS.map((q) => {
+            const s = QUOTE_STATUS_STYLE[q.status];
+            return (
+              <tr key={q.id} className="border-b border-slate-50 last:border-0">
+                <td className="py-3 text-slate-500">{q.id}</td>
+                <td className="py-3 font-medium text-slate-800">{q.client}</td>
+                <td className="py-3 text-slate-600">{q.items.join(", ")}</td>
+                <td className="py-3 font-medium text-slate-800">{fmtTHB(q.total)}</td>
+                <td className="py-3"><span style={{ background: s.bg, color: s.fg }} className="px-2.5 py-1 rounded-full text-xs font-medium">{q.status}</span></td>
+                <td className="py-3 text-right"><Pencil size={14} className="inline text-slate-400 hover:text-slate-700 cursor-pointer" /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: EMAIL TEMPLATE CENTER                                        */
+/* ================================================================ */
+function EmailTemplatesPage() {
+  const [q, setQ] = useState("");
+  const [preview, setPreview] = useState(EMAIL_TEMPLATES[0]);
+  const filtered = EMAIL_TEMPLATES.filter((t) => t.title.includes(q) || t.category.includes(q));
+
+  return (
+    <div className="grid grid-cols-3 gap-5">
+      <Card className="p-5 col-span-2">
+        <SectionTitle action={
+          <div className="relative">
+            <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา template..." className="pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-sm w-56" />
+          </div>
+        }>
+          Email Template Center
+        </SectionTitle>
+        <div className="space-y-2">
+          {filtered.map((t) => (
+            <div key={t.id} onClick={() => setPreview(t)} className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${preview.id === t.id ? "border-slate-300 bg-slate-50" : "border-slate-100"}`}>
+              <div>
+                <div className="text-sm font-medium text-slate-800 flex items-center gap-2">
+                  {t.title}
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">{t.lang}</span>
+                </div>
+                <div className="text-xs text-slate-400 mt-1">{t.category} · {t.active ? <span className="text-emerald-600">Active</span> : <span className="text-slate-400">Inactive</span>}</div>
+              </div>
+              <div className="flex items-center gap-2 text-slate-400">
+                <Copy size={14} className="hover:text-slate-700 cursor-pointer" />
+                <Pencil size={14} className="hover:text-slate-700 cursor-pointer" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <SectionTitle>Preview</SectionTitle>
+        <div className="text-xs text-slate-400 mb-2">หมวด: {preview.category} · ภาษา: {preview.lang}</div>
+        <div className="bg-slate-50 rounded-lg p-4 text-sm text-slate-700 whitespace-pre-line min-h-[220px] border border-slate-100">
+          {preview.body}
+        </div>
+        <div className="flex gap-2 mt-3">
+          <Btn variant="outline" className="flex-1 justify-center"><Copy size={14} /> Copy</Btn>
+          <Btn className="flex-1 justify-center"><Pencil size={14} /> Edit</Btn>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: MASTER DATA / SETTINGS                                       */
+/* ================================================================ */
+function MasterDataPage() {
+  const [tab, setTab] = useState("price");
+  const categories = [...new Set(SERVICE_CATALOG.map((s) => s.category))];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1.5 bg-slate-100 rounded-lg p-1 w-fit">
+        {[["price", "Service Price List"], ["workflow", "Workflow Template"], ["checklist", "Document Checklist"], ["team", "Team & Role"]].map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} className={`px-3.5 py-1.5 rounded-md text-xs font-medium ${tab === k ? "bg-white shadow-sm text-slate-800" : "text-slate-500"}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === "price" && (
+        <Card className="p-5">
+          <SectionTitle action={<Btn><Plus size={15} /> เพิ่มบริการ</Btn>}>Service Price List</SectionTitle>
+          {categories.map((cat) => (
+            <div key={cat} className="mb-5 last:mb-0">
+              <div className="text-xs font-semibold text-slate-500 mb-2">{cat}</div>
+              <table className="w-full text-sm">
+                <tbody>
+                  {SERVICE_CATALOG.filter((s) => s.category === cat).map((s) => (
+                    <tr key={s.id} className="border-b border-slate-50 last:border-0">
+                      <td className="py-2 text-slate-700">{s.name}</td>
+                      <td className="py-2 text-slate-500 text-right w-32">ค่าบริการ {fmtTHB(s.fee)}</td>
+                      <td className="py-2 text-slate-500 text-right w-32">ราชการ {fmtTHB(s.govFee)}</td>
+                      <td className="py-2 text-right w-20"><Pencil size={13} className="inline text-slate-400 cursor-pointer mr-2" /><Trash2 size={13} className="inline text-slate-400 cursor-pointer" /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </Card>
+      )}
+
+      {tab === "workflow" && (
+        <Card className="p-5">
+          <SectionTitle action={<Btn><Plus size={15} /> เพิ่ม Workflow</Btn>}>Workflow Template</SectionTitle>
+          <div className="space-y-3 text-sm">
+            {[
+              { name: "Workflow จดทะเบียนบริษัท", steps: 5 },
+              { name: "Workflow ยื่นภาษีรายเดือน", steps: 3 },
+              { name: "Workflow Work Permit", steps: 6 },
+            ].map((w) => (
+              <div key={w.name} className="flex items-center justify-between border border-slate-100 rounded-lg p-3">
+                <div className="font-medium text-slate-700">{w.name}</div>
+                <div className="text-xs text-slate-400">{w.steps} ขั้นตอน</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {tab === "checklist" && (
+        <Card className="p-5">
+          <SectionTitle action={<Btn><Plus size={15} /> เพิ่ม Checklist</Btn>}>Document Checklist Template</SectionTitle>
+          <div className="space-y-3 text-sm">
+            {[
+              { name: "Checklist จดทะเบียนบริษัท", items: 6 },
+              { name: "Checklist Work Permit", items: 8 },
+              { name: "Checklist ปิดงบการเงิน", items: 5 },
+            ].map((c) => (
+              <div key={c.name} className="flex items-center justify-between border border-slate-100 rounded-lg p-3">
+                <div className="font-medium text-slate-700">{c.name}</div>
+                <div className="text-xs text-slate-400">{c.items} รายการ</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {tab === "team" && (
+        <Card className="p-5">
+          <SectionTitle>Team & Role Management</SectionTitle>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs text-slate-400 border-b border-slate-100"><th className="pb-2">ชื่อ</th><th className="pb-2">Role</th><th className="pb-2">อีเมล</th></tr></thead>
+            <tbody>
+              {TEAM_USERS.map((u) => (
+                <tr key={u.id} className="border-b border-slate-50 last:border-0">
+                  <td className="py-2.5 text-slate-800 font-medium">{u.name}</td>
+                  <td className="py-2.5 text-slate-600">{u.role}</td>
+                  <td className="py-2.5 text-slate-500">{u.email}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: NOTIFICATIONS                                                */
+/* ================================================================ */
+function NotificationsPage() {
+  const icons = { deadline: Clock, overdue: AlertTriangle, document: FileText, invoice: FileText };
+  return (
+    <div className="grid grid-cols-3 gap-5">
+      <Card className="p-5 col-span-2">
+        <SectionTitle>Notification Center</SectionTitle>
+        <div className="space-y-2">
+          {NOTIFICATIONS.map((n) => {
+            const Icon = icons[n.type];
+            return (
+              <div key={n.id} className={`flex items-start gap-3 p-3 rounded-lg ${n.read ? "bg-white" : "bg-blue-50/50"} border border-slate-100`}>
+                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0"><Icon size={15} /></div>
+                <div className="flex-1">
+                  <div className="text-sm text-slate-700">{n.text}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{n.time}</div>
+                </div>
+                {!n.read && <span className="w-2 h-2 rounded-full bg-blue-500 mt-2" />}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+      <Card className="p-5 h-fit space-y-4">
+        <SectionTitle>ตั้งค่าการแจ้งเตือน</SectionTitle>
+        {["แจ้งเตือนผ่าน Email", "แจ้งเตือนผ่าน LINE Group", "แจ้งเตือนในระบบ"].map((s) => (
+          <label key={s} className="flex items-center justify-between text-sm text-slate-600">
+            {s}
+            <span className="relative inline-block w-9 h-5 rounded-full bg-slate-200">
+              <span className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow" />
+            </span>
+          </label>
+        ))}
+        <div>
+          <label className="text-xs text-slate-500 font-medium">เตือนก่อน Deadline</label>
+          <select className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+            <option>7 วัน</option><option>3 วัน</option><option>1 วัน</option>
+          </select>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: REVENUE REPORT                                               */
+/* ================================================================ */
+function RevenueReportPage() {
+  const [range, setRange] = useState("6m");
+  const total = REVENUE_MONTHLY.reduce((s, m) => s + m.revenue, 0);
+  return (
+    <div className="space-y-5">
+      <Card className="p-5">
+        <SectionTitle action={
+          <div className="flex items-center gap-2">
+            <select value={range} onChange={(e) => setRange(e.target.value)} className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm">
+              <option value="1m">เดือนนี้</option><option value="3m">3 เดือนล่าสุด</option>
+              <option value="6m">6 เดือนล่าสุด</option><option value="1y">ปีนี้</option><option value="custom">เลือกช่วงวันที่</option>
+            </select>
+            <Btn variant="outline"><Download size={14} /> Excel</Btn>
+            <Btn variant="outline"><Download size={14} /> PDF</Btn>
+          </div>
+        }>
+          รายงานรายได้ — รวม {fmtTHB(total)}
+        </SectionTitle>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart data={REVENUE_MONTHLY}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEF1F5" />
+            <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${v / 1000}k`} />
+            <Tooltip formatter={(v) => fmtTHB(v)} />
+            <Bar dataKey="revenue" fill={NAVY} radius={[6, 6, 0, 0]} barSize={36} />
+          </BarChart>
+        </ResponsiveContainer>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-5">
+        <Card className="p-5">
+          <SectionTitle>รายได้ตามประเภทบริการ</SectionTitle>
+          <ResponsiveContainer width="100%" height={240}>
+            <PieChart>
+              <Pie data={REVENUE_BY_SERVICE} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3}>
+                {REVENUE_BY_SERVICE.map((s, i) => <Cell key={i} fill={s.color} />)}
+              </Pie>
+              <Tooltip formatter={(v) => fmtTHB(v)} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+            </PieChart>
+          </ResponsiveContainer>
+        </Card>
+        <Card className="p-5">
+          <SectionTitle>รายละเอียดรายได้</SectionTitle>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs text-slate-400 border-b border-slate-100"><th className="pb-2">ประเภทบริการ</th><th className="pb-2">จำนวนงาน</th><th className="pb-2 text-right">รายได้</th></tr></thead>
+            <tbody>
+              {REVENUE_BY_SERVICE.map((s) => (
+                <tr key={s.name} className="border-b border-slate-50 last:border-0">
+                  <td className="py-2.5 text-slate-700 flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+                  <td className="py-2.5 text-slate-500">{s.count}</td>
+                  <td className="py-2.5 text-right font-medium text-slate-800">{fmtTHB(s.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: TEAM & ROLES                                                 */
+/* ================================================================ */
+function TeamPage() {
+  const ROLE_DESC = {
+    "Super Admin": "เห็นและจัดการได้ทุกอย่างในระบบ",
+    "Manager": "เห็นงานของทั้งทีม มอบหมายงานได้",
+    "Staff": "เห็นเฉพาะงานของตัวเอง",
+    "Finance": "เห็นข้อมูลการเงินและรายงานรายได้",
+    "Senior Staff": "เห็นงานของตัวเองและช่วยดูแลทีม",
+    "Client Portal": "เห็นเฉพาะงานของตัวเองในฐานะลูกค้า",
+  };
+  return (
+    <div className="grid grid-cols-3 gap-5">
+      <Card className="p-5 col-span-2">
+        <SectionTitle action={<Btn><Plus size={15} /> เพิ่มผู้ใช้งาน</Btn>}>รายชื่อผู้ใช้งาน</SectionTitle>
+        <table className="w-full text-sm">
+          <thead><tr className="text-left text-xs text-slate-400 border-b border-slate-100"><th className="pb-2">ชื่อ</th><th className="pb-2">Role</th><th className="pb-2">อีเมล</th><th className="pb-2"></th></tr></thead>
+          <tbody>
+            {TEAM_USERS.map((u) => (
+              <tr key={u.id} className="border-b border-slate-50 last:border-0">
+                <td className="py-2.5 font-medium text-slate-800">{u.name}</td>
+                <td className="py-2.5"><span className="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">{u.role}</span></td>
+                <td className="py-2.5 text-slate-500">{u.email}</td>
+                <td className="py-2.5 text-right"><Pencil size={13} className="inline text-slate-400 cursor-pointer" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      <Card className="p-5 h-fit">
+        <SectionTitle>สิทธิ์การเข้าถึงตาม Role</SectionTitle>
+        <div className="space-y-3">
+          {Object.entries(ROLE_DESC).map(([role, desc]) => (
+            <div key={role} className="border border-slate-100 rounded-lg p-3">
+              <div className="text-sm font-medium text-slate-800">{role}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{desc}</div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: DOCUMENTS                                                    */
+/* ================================================================ */
+function DocumentsPage() {
+  const [q, setQ] = useState("");
+  const filtered = DOCUMENTS.filter((d) => d.name.includes(q) || d.project.includes(q));
+  return (
+    <Card className="p-5">
+      <SectionTitle action={
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาเอกสาร..." className="pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-sm w-56" />
+          </div>
+          <Btn><Upload size={14} /> Upload</Btn>
+        </div>
+      }>
+        Documents
+      </SectionTitle>
+      <table className="w-full text-sm">
+        <thead><tr className="text-left text-xs text-slate-400 border-b border-slate-100"><th className="pb-2">ชื่อไฟล์</th><th className="pb-2">โปรเจค</th><th className="pb-2">ประเภท</th><th className="pb-2">อัปโหลดโดย</th><th className="pb-2">วันที่</th><th className="pb-2"></th></tr></thead>
+        <tbody>
+          {filtered.map((d) => (
+            <tr key={d.id} className="border-b border-slate-50 last:border-0">
+              <td className="py-2.5 text-slate-800 font-medium flex items-center gap-2"><FileText size={14} className="text-slate-400" />{d.name}</td>
+              <td className="py-2.5 text-slate-500">{d.project}</td>
+              <td className="py-2.5 text-slate-500">{d.type}</td>
+              <td className="py-2.5 text-slate-500">{d.by}</td>
+              <td className="py-2.5 text-slate-500">{d.date}</td>
+              <td className="py-2.5 text-right"><Download size={14} className="inline text-slate-400 cursor-pointer hover:text-slate-700" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/* ================================================================ */
+/* PAGE: REPORTS & ANALYTICS                                          */
+/* ================================================================ */
+function ReportsPage() {
+  const perEmployee = EMPLOYEES.map((e) => ({ ...e, completed: Math.round(e.load * 1.6) }));
+  const conversion = Math.round((PROSPECTS.filter((p) => p.stage === "Won").length / PROSPECTS.length) * 100);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-4 gap-4">
+        {[
+          { label: "งานทั้งหมด", value: PROJECTS.length },
+          { label: "งานล่าช้า", value: PROJECTS.filter((p) => p.status === "delayed").length },
+          { label: "Conversion Rate", value: `${conversion}%` },
+          { label: "รายได้สะสม", value: fmtTHB(REVENUE_MONTHLY.reduce((s, m) => s + m.revenue, 0)) },
+        ].map((k) => (
+          <Card key={k.label} className="p-4">
+            <div className="text-xs text-slate-400">{k.label}</div>
+            <div className="text-xl font-semibold text-slate-800 mt-1">{k.value}</div>
+          </Card>
+        ))}
+      </div>
+      <Card className="p-5">
+        <SectionTitle action={<div className="flex gap-2"><Btn variant="outline"><Download size={14} /> Excel</Btn><Btn variant="outline"><Download size={14} /> PDF</Btn></div>}>
+          Performance รายคน
+        </SectionTitle>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart data={perEmployee}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEF1F5" />
+            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+            <YAxis tick={{ fontSize: 11 }} />
+            <Tooltip />
+            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Bar dataKey="load" name="งานที่รับผิดชอบ" fill="#CBD5E1" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="completed" name="งานที่ปิดสำเร็จ" fill={ACCENT} radius={[6, 6, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </Card>
+    </div>
+  );
+}
+
+/* ================================================================ */
+/* APP SHELL                                                          */
+/* ================================================================ */
+export default function App() {
+  const [page, setPage] = useState("dashboard");
+  const [notifOpen, setNotifOpen] = useState(false);
+  const unread = NOTIFICATIONS.filter((n) => !n.read).length;
+
+  const PAGES = {
+    dashboard: <DashboardPage goTo={setPage} />,
+    newproject: <NewProjectPage />,
+    projects: <ProjectsPage />,
+    crm: <CRMPage />,
+    quotation: <QuotationPage />,
+    email: <EmailTemplatesPage />,
+    master: <MasterDataPage />,
+    notification: <NotificationsPage />,
+    revenue: <RevenueReportPage />,
+    team: <TeamPage />,
+    documents: <DocumentsPage />,
+    reports: <ReportsPage />,
+  };
+
+  return (
+    <div style={{ background: BG, fontFamily: "Inter, system-ui, sans-serif" }} className="flex h-screen w-full text-slate-800">
+      {/* Sidebar */}
+      <aside style={{ background: NAVY_DEEP }} className="w-60 shrink-0 flex flex-col">
+        <div className="px-5 py-5 flex items-center gap-2.5 border-b border-white/10">
+          <div style={{ background: ACCENT }} className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm">R</div>
+          <div>
+            <div className="text-white font-semibold text-sm leading-tight">REGIS PRO</div>
+            <div className="text-white/40 text-[10px]">Registration Management</div>
+          </div>
+        </div>
+        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5">
+          {NAV.map((item) => {
+            const active = page === item.key;
+            return (
+              <button
+                key={item.key}
+                onClick={() => setPage(item.key)}
+                style={active ? { background: NAVY_SOFT } : {}}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition ${active ? "text-white font-medium" : "text-white/55 hover:text-white hover:bg-white/5"}`}
+              >
+                <item.icon size={16} />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-3 border-t border-white/10">
+          <div className="flex items-center gap-2.5 px-2 py-2">
+            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white text-xs font-semibold">PD</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-white text-xs font-medium truncate">ปิยะดา รุ่งเรือง</div>
+              <div className="text-white/40 text-[10px]">Manager</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Topbar */}
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0">
+          <div className="relative w-80">
+            <Search size={15} className="absolute left-3 top-2.5 text-slate-400" />
+            <input placeholder="ค้นหางาน, ลูกค้า, เอกสาร..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm" />
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={() => setNotifOpen((v) => !v)} className="relative w-9 h-9 rounded-lg hover:bg-slate-50 flex items-center justify-center text-slate-500">
+              <Bell size={17} />
+              {unread > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />}
+            </button>
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold" style={{ background: NAVY }}>PD</div>
+              <div className="text-sm">
+                <div className="font-medium text-slate-800 leading-tight">ปิยะดา รุ่งเรือง</div>
+                <div className="text-xs text-slate-400 leading-tight">Manager</div>
+              </div>
+              <ChevronDown size={14} className="text-slate-400" />
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-6">
+          <div className="mb-5">
+            <h1 className="text-xl font-semibold text-slate-800">{NAV.find((n) => n.key === page)?.label}</h1>
+          </div>
+          {PAGES[page]}
+        </main>
+      </div>
+
+      {/* Notification dropdown */}
+      {notifOpen && (
+        <div className="absolute top-16 right-6 w-80 bg-white rounded-xl border border-slate-200 shadow-lg z-50 p-3">
+          <div className="flex items-center justify-between px-1 pb-2">
+            <span className="text-sm font-semibold text-slate-800">การแจ้งเตือน</span>
+            <X size={14} className="text-slate-400 cursor-pointer" onClick={() => setNotifOpen(false)} />
+          </div>
+          <div className="space-y-1 max-h-80 overflow-y-auto">
+            {NOTIFICATIONS.slice(0, 5).map((n) => (
+              <div key={n.id} className="px-2 py-2 rounded-lg hover:bg-slate-50 text-xs">
+                <div className="text-slate-700">{n.text}</div>
+                <div className="text-slate-400 mt-0.5">{n.time}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
